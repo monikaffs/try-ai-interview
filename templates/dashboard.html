@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | AI Hire</title>
+    <meta name="description" content="Your AI Hire interview dashboard — track sessions, scores, and performance.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Hidden element: lets JS know Flask session is active -->
+    <!-- dashboard.js checks for this to avoid infinite reload loops -->
+    <span id="flask-user-id"
+          data-user-id="{{ session.get('user_id', '') }}"
+          style="display:none;"></span>
+
+    <style>
+        /* ====================================
+           DASHBOARD PREMIUM STYLES
+        ==================================== */
+        :root {
+            --bg-base: #020617;
+            --surface: #0f172a;
+            --surface2: #1e293b;
+            --accent: #0ea5e9;
+            --accent2: #6366f1;
+            --accent-navy: #1e40af;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --border: rgba(255,255,255,0.07);
+            --sidebar-w: 240px;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            background: var(--bg-base);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ---- SIDEBAR ---- */
+        .premium-sidebar {
+            width: var(--sidebar-w);
+            background: rgba(15,23,42,0.97);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 32px 0;
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .brand-logo {
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: white;
+            padding: 0 28px;
+            margin-bottom: 36px;
+            letter-spacing: -1px;
+        }
+        .brand-logo .dot { color: var(--accent); }
+
+        .nav-menu { display: flex; flex-direction: column; gap: 4px; padding: 0 14px; }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.92rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.06); color: white; }
+        .nav-item.active { background: rgba(14,165,233,0.12); color: var(--accent); }
+        .nav-item i { width: 18px; text-align: center; font-size: 0.95rem; }
+
+        .logout-btn-red { color: #f87171; }
+        .logout-btn-red:hover { background: rgba(239,68,68,0.1); color: #f87171; }
+
+        /* ---- MAIN CONTENT ---- */
+        .main-viewport {
+            margin-left: var(--sidebar-w); 
+            flex: 1; 
+            padding: 36px 40px; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dashboard-content { flex: 1; }
+
+        /* ---- HEADER ---- */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 36px;
+        }
+
+        .welcome-text h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        .welcome-text p { color: var(--text-dim); font-size: 1rem; }
+        .highlight { color: var(--accent); font-weight: 700; }
+
+        .header-tools { display: flex; align-items: center; gap: 16px; }
+
+        .notification-bell {
+            position: relative;
+            color: var(--text-dim);
+            font-size: 1.2rem;
+            text-decoration: none;
+            padding: 10px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            transition: 0.2s;
+        }
+        .notification-bell:hover { color: var(--accent); border-color: var(--accent); }
+        .pulse-dot {
+            position: absolute; top: 8px; right: 8px;
+            width: 7px; height: 7px;
+            background: var(--accent); border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { opacity:1; transform:scale(1); }
+            50% { opacity:0.5; transform:scale(1.3); }
+        }
+
+        .user-avatar-circle {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--accent-navy), var(--accent));
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.95rem; color: white;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* ---- STAT CARDS ---- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 36px;
+        }
+
+        .stat-glass-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        .stat-glass-card::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.03), transparent);
+            opacity: 0;
+            transition: 0.3s;
+        }
+        .stat-glass-card::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 25%;
+            bottom: 25%;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background: var(--glow-color, var(--accent));
+            box-shadow: 0 0 10px var(--glow-color, var(--accent));
+            opacity: 0.6;
+            transition: all 0.4s ease;
+            animation: pulse-border 2s ease-in-out infinite alternate;
+        }
+        @keyframes pulse-border {
+            0% { opacity: 0.5; filter: brightness(1); }
+            100% { opacity: 0.9; filter: brightness(1.3); }
+        }
+        .stat-glass-card:hover::before { opacity: 1; }
+        .stat-glass-card:hover::after {
+            top: 15%; bottom: 15%;
+            opacity: 1;
+            width: 5px;
+        }
+        .stat-glass-card:hover {
+            border-color: rgba(255,255,255,0.15); 
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+        }
+        .hover-arrow {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%) translateX(-15px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            color: var(--text-dim);
+            font-size: 1.1rem;
+        }
+        .stat-glass-card:hover .hover-arrow {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+            color: var(--text);
+        }
+
+        .stat-icon {
+            width: 46px; height: 46px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+        .stat-icon.blue  { background: rgba(14,165,233,0.15); color: var(--accent); }
+        .stat-icon.green { background: rgba(34,197,94,0.15);  color: #4ade80; }
+        .stat-icon.amber { background: rgba(251,191,36,0.15); color: #fbbf24; }
+        .stat-icon.indigo{ background: rgba(99,102,241,0.15); color: #818cf8; }
+
+        .stat-info h3 { font-size: 1.6rem; font-weight: 800; margin-bottom: 2px; }
+        .stat-info p  { font-size: 0.82rem; color: var(--text-dim); font-weight: 600; }
+
+        /* ---- SECTION HEADER ---- */
+        .section-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .section-header-left {
+            display: flex; align-items: center; gap: 12px;
+        }
+        .section-header h2 { font-size: 1.2rem; font-weight: 700; }
+        .live-tag {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(14,165,233,0.1);
+            border: 1px solid rgba(14,165,233,0.25);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.5px;
+        }
+        .live-dot {
+            width: 7px; height: 7px;
+            background: var(--accent); border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        .explore-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+        .explore-link:hover {
+            color: white;
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.15);
+            transform: translateY(-1px);
+        }
+        .explore-link i { font-size: 0.75rem; transition: transform 0.2s; }
+        .explore-link:hover i { transform: translateX(3px); }
+
+        /* ---- JOB CARDS ---- */
+        .job-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 36px;
+        }
+
+        .job-glass-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .job-glass-card:hover {
+            border-color: rgba(14,165,233,0.4); 
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+
+        .card-glow {
+            position: absolute; top: -30px; right: -30px;
+            width: 100px; height: 100px;
+            background: radial-gradient(circle, rgba(14,165,233,0.12), transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .job-card-header { display: flex; align-items: center; justify-content: space-between; }
+        .company-logo {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            object-fit: contain;
+            background: white;
+            padding: 6px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .difficulty-pill {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .difficulty-pill.hard   { background:rgba(239,68,68,0.15);  color:#f87171; text-shadow: 0 0 10px rgba(239,68,68,0.4); }
+        .difficulty-pill.medium { background:rgba(251,191,36,0.15); color:#fbbf24; text-shadow: 0 0 10px rgba(251,191,36,0.4); }
+        .difficulty-pill.easy   { background:rgba(34,197,94,0.15);  color:#4ade80; text-shadow: 0 0 10px rgba(34,197,94,0.4); }
+
+        .job-card-body h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+        .job-card-body p  { color: var(--text-dim); font-size: 0.88rem; margin-bottom: 10px; }
+
+        .job-traits { display: flex; gap: 10px; }
+        .job-traits span {
+            font-size: 0.8rem; color: var(--text-dim); font-weight: 600;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .job-traits i { font-size: 0.75rem; color: var(--accent); }
+
+        .aurora-btn {
+            display: block;
+            text-align: center;
+            background: linear-gradient(135deg, var(--accent-navy), var(--accent));
+            color: white;
+            padding: 12px 20px;
+            border-radius: 14px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: 0.25s;
+            box-shadow: 0 6px 20px rgba(14,165,233,0.2);
+        }
+        .aurora-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(14,165,233,0.35); }
+
+        /* ---- HISTORY TABLE ---- */
+        .history-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 28px;
+            margin-bottom: 36px;
+        }
+
+        .history-search {
+            display: flex; gap: 12px;
+            margin-bottom: 20px;
+        }
+        .history-search input {
+            flex: 1;
+            background: var(--bg-base);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 16px;
+            color: white;
+            font-size: 0.9rem;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: 0.2s;
+        }
+        .history-search input:focus { border-color: var(--accent); }
+
+        .history-filters { display: flex; gap: 8px; }
+        .pill {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            transition: 0.2s;
+        }
+        .pill.active, .pill:hover {
+            background: rgba(14,165,233,0.15);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        #recent-history-list { margin-top: 16px; }
+
+        .history-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            border-radius: 14px;
+            background: var(--surface2);
+            margin-bottom: 10px;
+            transition: 0.2s;
+        }
+        .history-row:hover { background: rgba(30,41,59,0.8); }
+
+        .job-meta { flex: 1; }
+        .j-role { display: block; font-weight: 700; font-size: 0.92rem; margin-bottom: 3px; }
+        .j-company { font-size: 0.8rem; color: var(--text-dim); }
+
+        .score-pill {
+            padding: 5px 14px;
+            background: rgba(14,165,233,0.15);
+            border: 1px solid rgba(14,165,233,0.25);
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .status-glow {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .status-glow.completed { color: #4ade80; }
+        .status-glow.ongoing   { color: #fbbf24; }
+        .status-glow.pending   { color: var(--text-dim); }
+
+        .s-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            display: inline-block;
+        }
+
+        .aurora-link-btn {
+            padding: 7px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: white;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .aurora-link-btn:hover {
+            background: rgba(14,165,233,0.12);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ---- START INTERVIEW CTA ---- */
+        .cta-banner {
+            background: linear-gradient(135deg, var(--accent-navy) 0%, #0c4a6e 100%);
+            border-radius: 22px;
+            padding: 32px 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 36px;
+            border: 1px solid rgba(14,165,233,0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        .cta-banner::before {
+            content: '';
+            position: absolute;
+            top: -40px; right: -40px;
+            width: 200px; height: 200px;
+            background: radial-gradient(circle, rgba(14,165,233,0.2), transparent 70%);
+            border-radius: 50%;
+        }
+        .cta-banner h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
+        .cta-banner p  { color: rgba(255,255,255,0.7); font-size: 0.92rem; }
+        .cta-banner a {
+            background: white;
+            color: var(--accent-navy);
+            padding: 14px 28px;
+            border-radius: 14px;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            transition: 0.2s;
+            flex-shrink: 0;
+        }
+        .cta-banner a:hover { transform: scale(1.03); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+
+        /* ---- PREMIUM FOOTER ---- */
+        .dashboard-footer {
+            margin-top: 60px; padding-top: 32px; border-top: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            color: var(--text-dim); font-size: 0.85rem;
+        }
+        .footer-brand h4 { color: rgba(255,255,255,0.8); font-size: 1rem; font-weight: 800; margin-bottom: 4px; }
+        .footer-brand p { font-size: 0.8rem; opacity: 0.6; }
+        .footer-links { display: flex; gap: 20px; }
+        .footer-links a { 
+            color: var(--text-dim); text-decoration: none; font-weight: 600; 
+            transition: all 0.3s ease; position: relative;
+        }
+        .footer-links a:hover { 
+            color: #ffffff; 
+            text-shadow: 0 0 8px rgba(255,255,255,0.5); 
+        }
+
+        /* ---- LOADING SKELETON ---- */
+        .skeleton {
+            background: linear-gradient(90deg, var(--surface2) 25%, rgba(255,255,255,0.04) 50%, var(--surface2) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: 8px;
+        }
+        @keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
+    </style>
+</head>
+
+<body>
+    <!-- STATIC SIDEBAR NAVIGATION -->
+    <nav class="premium-sidebar">
+        <div class="sidebar-top">
+            <a href="/dashboard" style="text-decoration:none;"><div class="brand-logo">AI Hire<span class="dot">.</span></div></a>
+            <div class="nav-menu">
+                <a href="/dashboard" class="nav-item active">
+                    <i class="fas fa-th-large"></i> Dashboard
+                </a>
+                <a href="/view_all" class="nav-item">
+                    <i class="fas fa-history"></i> My History
+                </a>
+                <a href="/explore" class="nav-item">
+                    <i class="fas fa-compass"></i> Explore More Interviews
+                </a>
+                <a href="/results" class="nav-item">
+                    <i class="fas fa-chart-line"></i> Analytics
+                </a>
+                <a href="/profile" class="nav-item">
+                    <i class="fas fa-user-shield"></i> Profile
+                </a>
+            </div>
+        </div>
+        <div class="sidebar-bottom">
+            <!-- FIX: Call signOutUser which clears both Supabase + Flask -->
+            <a href="#" onclick="window.signOutUser && window.signOutUser(); return false;" class="nav-item logout-btn-red" id="logoutBtn">
+                <i class="fas fa-sign-out-alt"></i> Sign Out
+            </a>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-viewport">
+
+        <!-- HEADER -->
+        <header class="dashboard-header">
+            <div class="welcome-text">
+                <h1>Intelligence Overview</h1>
+                <p>Welcome back, <span class="highlight" id="display-name">{{ name }}</span>. Ready for your next interview?</p>
+            </div>
+            <div class="header-tools">
+                <a href="/view_all" class="notification-bell" title="View History">
+                    <i class="far fa-bell"></i>
+                    <span class="pulse-dot"></span>
+                </a>
+                <a href="/profile" title="View Profile">
+                    <div class="user-avatar-circle" id="display-initials">{{ initials }}</div>
+                </a>
+            </div>
+        </header>
+
+        <!-- STATS GRID -->
+        <section class="stats-grid" id="stats-grid">
+            <div class="stat-glass-card" style="--glow-color: var(--accent);">
+                <div class="stat-icon blue"><i class="fas fa-layer-group"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-total">—</h3>
+                    <p>Total Interviews</p>
+                </div>
+                <i class="fas fa-arrow-right hover-arrow"></i>
+            </div>
+            <div class="stat-glass-card" style="--glow-color: #4ade80;">
+                <div class="stat-icon green"><i class="fas fa-check-double"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-completed">—</h3>
+                    <p>Completed</p>
+                </div>
+                <i class="fas fa-arrow-right hover-arrow"></i>
+            </div>
+            <div class="stat-glass-card" style="--glow-color: #fbbf24;">
+                <div class="stat-icon amber"><i class="fas fa-clock"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-pending">—</h3>
+                    <p>In Progress</p>
+                </div>
+                <i class="fas fa-arrow-right hover-arrow"></i>
+            </div>
+            <div class="stat-glass-card" style="--glow-color: #818cf8;">
+                <div class="stat-icon indigo"><i class="fas fa-star"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-avg-score">—</h3>
+                    <p>Avg. Score</p>
+                </div>
+                <i class="fas fa-arrow-right hover-arrow"></i>
+            </div>
+        </section>
+
+        <!-- CTA BANNER -->
+        <div class="cta-banner">
+            <div>
+                <h2>🚀 Ready for a new challenge?</h2>
+                <p>Start an AI-powered mock interview and get scored in real time.</p>
+            </div>
+            <a href="/interview?job_id=mock-1&title=Mock%20Interview&company=AI%20Hire" id="start-interview-btn">Start Interview →</a>
+        </div>
+
+        <!-- PRIORITY INTERVIEWS / JOB CARDS -->
+        <div class="section-header" style="margin-top: 40px;">
+            <div class="section-header-left">
+                <h2>Priority Interviews</h2>
+                <div class="live-tag"><span class="live-dot"></span> LIVE NOW</div>
+            </div>
+            <a href="/view_all" class="explore-link">Explore All Interviews <i class="fas fa-arrow-right"></i></a>
+        </div>
+
+        <div class="job-grid" id="job-grid">
+            <!-- Static sample cards — replace with dynamic data if needed -->
+            <div class="job-glass-card">
+                <div class="card-glow"></div>
+                <div class="job-card-header">
+                    <img src="https://logo.clearbit.com/google.com" class="company-logo" onerror="this.src='https://ui-avatars.com/api/?name=C&background=1e293b&color=94a3b8'" alt="Google">
+                    <span class="difficulty-pill hard">HARD</span>
+                </div>
+                <div class="job-card-body">
+                    <h3>Senior Software Engineer</h3>
+                    <p>Google</p>
+                    <div class="job-traits">
+                        <span><i class="fas fa-map-marker-alt"></i> Remote</span>
+                        <span><i class="fas fa-bolt"></i> Fast-Track</span>
+                    </div>
+                </div>
+                <a href="/interview?job_id=g1&title=Senior%20Software%20Engineer&company=Google" class="aurora-btn">Initiate Interview</a>
+            </div>
+            <div class="job-glass-card">
+                <div class="card-glow"></div>
+                <div class="job-card-header">
+                    <img src="https://logo.clearbit.com/microsoft.com" class="company-logo" onerror="this.src='https://ui-avatars.com/api/?name=M&background=1e293b&color=94a3b8'" alt="Microsoft">
+                    <span class="difficulty-pill medium">MEDIUM</span>
+                </div>
+                <div class="job-card-body">
+                    <h3>Full Stack Developer</h3>
+                    <p>Microsoft</p>
+                    <div class="job-traits">
+                        <span><i class="fas fa-map-marker-alt"></i> Hybrid</span>
+                        <span><i class="fas fa-bolt"></i> Fast-Track</span>
+                    </div>
+                </div>
+                <a href="/interview?job_id=m1&title=Full%20Stack%20Developer&company=Microsoft" class="aurora-btn">Initiate Interview</a>
+            </div>
+            <div class="job-glass-card">
+                <div class="card-glow"></div>
+                <div class="job-card-header">
+                    <img src="https://logo.clearbit.com/meta.com" class="company-logo" onerror="this.src='https://ui-avatars.com/api/?name=Me&background=1e293b&color=94a3b8'" alt="Meta">
+                    <span class="difficulty-pill easy">EASY</span>
+                </div>
+                <div class="job-card-body">
+                    <h3>Frontend Engineer</h3>
+                    <p>Meta</p>
+                    <div class="job-traits">
+                        <span><i class="fas fa-map-marker-alt"></i> Remote</span>
+                        <span><i class="fas fa-bolt"></i> Fast-Track</span>
+                    </div>
+                </div>
+                <a href="/interview?job_id=me1&title=Frontend%20Engineer&company=Meta" class="aurora-btn">Initiate Interview</a>
+            </div>
+        </div>
+
+        <!-- DASHBOARD FOOTER -->
+        <footer class="dashboard-footer">
+            <div class="footer-brand">
+                <h4>AI Hire<span class="dot">.</span></h4>
+                <p>Advanced Generative Intelligence for Modern Recruitment.</p>
+            </div>
+            <div class="footer-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/view_all">History</a>
+                <a href="/profile">Profile</a>
+                <a href="#" onclick="window.signOutUser && window.signOutUser(); return false;">Logout</a>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- ================================================
+         SCRIPTS — load order matters!
+         1. Supabase SDK
+         2. supabase_client.js  (initializes window.supabase)
+         3. dashboard.js        (uses window.supabase)
+    ================================================ -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="{{ url_for('static', filename='js/supabase_client.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+</html>
