@@ -116,21 +116,26 @@ function renderFullReport(report) {
 
     const raw = report.roadmap_items;
     try {
+        if (!raw) throw new Error("No roadmap_items found");
         // Handle both parsed objects (localStorage) and raw JSON/strings (Supabase)
-        const parsed = (raw && typeof raw === 'object') ? raw : JSON.parse(raw);
+        const parsed = (typeof raw === 'object') ? raw : JSON.parse(raw);
         if (parsed && parsed.qa_breakdown) {
             qaBreakdown = parsed.qa_breakdown;
             verdict = parsed.verdict;
             avgScore = parsed.avg_score;
+        } else {
+            throw new Error("Invalid roadmap_items structure");
         }
     } catch (e) {
-        // If it's already an object (from localStorage) but not in roadmap_items key
+        // Fallback: If roadmap_items fails, try direct keys (useful for localStorage objects)
         if (report.qa_breakdown) {
             qaBreakdown = report.qa_breakdown;
             verdict = report.verdict;
             avgScore = report.avg_score;
         } else {
             console.error('[Results] Data parse error:', e);
+            // Default to empty if everything fails
+            qaBreakdown = [];
         }
     }
 
@@ -429,7 +434,7 @@ async function initGlobalAnalytics(loadingEl, contentEl) {
         const avgEl = document.getElementById('global-avg-score');
         const listEl = document.getElementById('global-scores-list');
 
-        if (!reports || reports.length === 0) {
+        if (!interviews || interviews.length === 0) {
             if (avgEl) avgEl.innerText = '0%';
             if (listEl) {
                 listEl.innerHTML = `
@@ -448,22 +453,29 @@ async function initGlobalAnalytics(loadingEl, contentEl) {
 
         // Calculate Average across all (Tech + Comm + Conf)
         let grandTotal = 0;
-        reports.forEach(r => {
-            const rowAvg = (Number(r.technical_score || 0) + Number(r.communication_score || 0) + Number(r.confidence_score || 0)) / 3;
-            grandTotal += rowAvg;
+        let reportCount = 0;
+        interviews.forEach(s => {
+            const r = s.interview_reports && s.interview_reports[0];
+            if (r) {
+                const rowAvg = (Number(r.technical_score || 0) + Number(r.communication_score || 0) + Number(r.confidence_score || 0)) / 3;
+                grandTotal += rowAvg;
+                reportCount++;
+            }
         });
-        const finalAvg = Math.round(grandTotal / reports.length);
+        const finalAvg = reportCount > 0 ? Math.round(grandTotal / reportCount) : 0;
         if (avgEl) avgEl.innerText = finalAvg + '%';
 
         // Render List (Top 5)
         if (listEl) {
-            listEl.innerHTML = reports.slice(0, 5).map(r => {
-                const d = new Date(r.created_at).toLocaleDateString();
-                const s = Math.round((Number(r.technical_score || 0) + Number(r.communication_score || 0) + Number(r.confidence_score || 0)) / 3);
+            listEl.innerHTML = interviews.slice(0, 5).map(s => {
+                const r = s.interview_reports && s.interview_reports[0];
+                if (!r) return '';
+                const d = new Date(s.started_at).toLocaleDateString();
+                const score = Math.round((Number(r.technical_score || 0) + Number(r.communication_score || 0) + Number(r.confidence_score || 0)) / 3);
                 return `
-                    <a href="/results?session_id=${r.session_id}" class="glass-pill" style="display:flex; justify-content:space-between; text-decoration:none; width:100%; padding:12px 20px;">
+                    <a href="/results?session_id=${s.id}" class="glass-pill" style="display:flex; justify-content:space-between; text-decoration:none; width:100%; padding:12px 20px; background:rgba(255,255,255,0.03); border-radius:12px; margin-bottom:8px; border:1px solid var(--border);">
                         <span><i class="fas fa-calendar-alt" style="margin-right:10px; color:var(--accent);"></i>${d}</span>
-                        <strong style="color:var(--accent);">${s}%</strong>
+                        <strong style="color:var(--accent);">${score}%</strong>
                     </a>
                 `;
             }).join('');

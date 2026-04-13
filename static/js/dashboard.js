@@ -123,8 +123,21 @@ async function initDashboard() {
                     scoreDisplay = `${Math.round(avg)}%`;
                 }
                 const date = new Date(h.started_at).toLocaleDateString();
+                const role = h.job_role || h.custom_job_title || 'AI Interview';
+                const company = h.company_name || 'AI Hire';
+
                 return `
-                        <a href="/results?session=${item.id}" class="aurora-link-btn">View Report</a>
+                    <div class="history-row" data-status="${h.status}">
+                        <div class="job-meta">
+                            <span class="j-role">${role}</span>
+                            <span class="j-company">${company}</span>
+                        </div>
+                        <div class="session-date" style="font-size:0.8rem; color:var(--text-dim);">${date}</div>
+                        <div class="score-pill">${scoreDisplay}</div>
+                        <div class="status-glow ${h.status}">
+                            <span class="s-dot"></span>${h.status.toUpperCase()}
+                        </div>
+                        <a href="/results?session_id=${h.id}" class="aurora-link-btn">View Report</a>
                     </div>`;
             }).join('');
         }
