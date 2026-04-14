@@ -459,6 +459,23 @@
             display: inline-block;
         }
 
+        /* State Specific Glows for Dashboard History */
+        .history-row.completed-state::after {
+            content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px;
+            background: #4ade80; border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 10px #4ade80;
+        }
+        .history-row.ongoing-state::after {
+            content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px;
+            background: #fbbf24; border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 10px #fbbf24;
+        }
+
+        .history-row {
+            position: relative;
+            overflow: hidden;
+        }
+
         .aurora-link-btn {
             padding: 7px 16px;
             background: rgba(255,255,255,0.05);
@@ -500,7 +517,7 @@
         }
         .cta-banner h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
         .cta-banner p  { color: rgba(255,255,255,0.7); font-size: 0.92rem; }
-        .cta-banner a {
+        .cta-button {
             background: white;
             color: var(--accent-navy);
             padding: 14px 28px;
@@ -511,8 +528,9 @@
             white-space: nowrap;
             transition: 0.2s;
             flex-shrink: 0;
+            display: inline-block;
         }
-        .cta-banner a:hover { transform: scale(1.03); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+        .cta-button:hover { transform: scale(1.03); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
 
         /* ---- PREMIUM FOOTER ---- */
         .dashboard-footer {
@@ -632,11 +650,11 @@
 
         <!-- CTA BANNER -->
         <div class="cta-banner">
-            <div>
+            <div class="cta-content">
                 <h2>🚀 Ready for a new challenge?</h2>
                 <p>Start an AI-powered mock interview and get scored in real time.</p>
             </div>
-            <a href="/explore" id="start-interview-btn">Start Interview →</a>
+            <a href="/explore" id="start-interview-btn" class="cta-button">Start Interview →</a>
         </div>
 
         <!-- PRIORITY INTERVIEWS / JOB CARDS -->

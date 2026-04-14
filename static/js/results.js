@@ -22,86 +22,208 @@ if (document.readyState === "loading") {
 async function initReport() {
     const urlParams = new URLSearchParams(window.location.search);
     const sessionId = urlParams.get('session_id') || urlParams.get('session');
-    console.log("[Results] Initializing for session_id:", sessionId);
 
     const loadingEl = document.getElementById('results-loading');
     const contentEl = document.getElementById('results-content');
-    const statusEl = document.getElementById('report-status');
     const tokenEl = document.getElementById('session-token-display');
 
+    // MODE A: HISTORY LIST (No session ID in URL)
     if (!sessionId) {
-        // Fallback: Show Global Analytics instead of "Report Unavailable"
-        console.log('[Results] No session ID. Showing global analytics.');
+        console.log('[Results] No session ID. Showing history list.');
+        // Hide individual report sections
+        if (contentEl) contentEl.style.display = 'none';
+        const heroSection = document.getElementById('hero-section');
+        const verdictSection = document.getElementById('verdict-section');
+        if (heroSection) heroSection.style.display = 'none';
+        if (verdictSection) verdictSection.style.display = 'none';
+
+        // Load the list of all past reports
         initGlobalAnalytics(loadingEl, contentEl);
         return;
     }
 
-    // Display short hash of session ID (First 8 chars)
-    if (tokenEl) {
-        if (!sessionId) {
-            tokenEl.style.display = 'none'; // Hide if no session in URL
+    // MODE B: INDIVIDUAL REPORT (Session ID exists)
+    console.log("[Results] Loading specific report:", sessionId);
+
+    try {
+        let reportData = null;
+
+        // 1. Try LocalStorage first (for instant speed after interview)
+        const localData = localStorage.getItem('latest_interview_report');
+        if (localData) {
+            const parsed = JSON.parse(localData);
+            if (parsed.session_id === sessionId) {
+                console.log('[Results] Loaded from LocalStorage');
+                reportData = parsed;
+            }
+        }
+
+        // 2. Fallback to Supabase (The "Permanent" source)
+        if (!reportData) {
+            console.log('[Results] Fetching from Supabase...');
+            const { data: dbReport, error: fetchErr } = await window.supabase
+                .from('interview_reports')
+                .select(`
+                    *,
+                    interview_sessions (
+                        total_time_seconds,
+                        custom_job_title,
+                        jobs (title, company)
+                    )
+                `)
+                .eq('session_id', sessionId)
+                .maybeSingle();
+
+            if (dbReport) {
+                reportData = dbReport;
+            }
+        }
+
+        if (reportData) {
+            renderFullReport(reportData);
+            // Display session token for the user
+            if (tokenEl) {
+                tokenEl.style.display = 'block';
+                tokenEl.innerHTML = `Session: <strong style="color:var(--accent);">#${sessionId.substring(0, 8).toUpperCase()}</strong>`;
+            }
         } else {
-            const shortHash = sessionId.substring(0, 8).toUpperCase();
+            throw new Error("We couldn't find a report for this session.");
+        }
 
-            // Try to get name from the highlight span rendered by Flask, fallback to 'User'
-            const nameEl = document.querySelector('.welcome-text .highlight');
-            const userName = nameEl ? nameEl.innerText.trim() : 'Candidate';
+    } catch (err) {
+        console.error('[Results] Load Error:', err);
+        showError(loadingEl, err.message);
+    }
+}
+//     try {
+//         const parsed = JSON.parse(localData);
+//         if (parsed && parsed.session_id) {
+//             console.log('[Results] Found latest report in localStorage, redirecting...');
+//             window.location.href = `/results?session_id=${parsed.session_id}`;
+//             return;
+//         }
+//     } catch (e) { }
+// }
 
-            tokenEl.style.display = 'block';
-            tokenEl.innerHTML = `Session: <strong style="color:var(--accent);">#${shortHash}</strong> | User: <strong style="color:var(--accent);">${userName}</strong>`;
+// // 2. Try fetching the most recent session from DB
+// try {
+//     const { data: { user } } = await window.supabase.auth.getUser();
+//     if (user) {
+//         const { data: latestSession } = await window.supabase
+//             .from('interview_sessions')
+//             .select('id')
+//             .eq('user_id', user.id)
+//             .order('started_at', { ascending: false })
+//             .limit(1)
+//             .maybeSingle();
+
+//         if (latestSession) {
+//             console.log('[Results] Redirecting to latest session:', latestSession.id);
+//             window.location.href = `/results?session_id=${latestSession.id}`;
+//             return;
+//         }
+//     }
+// } catch (e) { console.warn('[Results] Could not fetch latest session:', e); }
+
+// --- STEP 1: CHECK LOCALSTORAGE (Only for specific session recovery) ---
+//     if (sessionId) {
+//         const localData = localStorage.getItem('latest_interview_report');
+//         if (localData) {
+//             try {
+//                 const parsed = JSON.parse(localData);
+//                 // Only use it if it matches the current session in URL
+//                 if (parsed.session_id === sessionId) {
+//                     console.log('[Results] Loading matching report from localStorage');
+//                     renderFullReport(parsed);
+//                     return;
+//                 }
+//             } catch (e) {
+//                 console.warn('[Results] LocalStorage parse error:', e);
+//             }
+//         }
+//     }
+//     // 3. No data at all
+//     if (loadingEl) {
+//         loadingEl.innerHTML = `<div style="text-align:center;padding:60px;color:var(--text-dim)">
+//             <i class="fas fa-clipboard-list" style="font-size:3rem;margin-bottom:20px;display:block;opacity:0.3"></i>
+//             <h3 style="color:white;margin-bottom:10px">No Report Found</h3>
+//             <p>Complete an interview first to see your results.</p>
+//             <a href="/explore" style="display:inline-block;margin-top:20px;padding:12px 24px;background:var(--accent);color:white;border-radius:12px;text-decoration:none;font-weight:700;">Start an Interview</a>
+//         </div>`;
+//     }
+//     return;
+// }
+
+// Display short hash of session ID (First 8 chars)
+if (tokenEl) {
+    const shortHash = sessionId.substring(0, 8).toUpperCase();
+
+    // Try to get name from the highlight span rendered by Flask, fallback to 'User'
+    const nameEl = document.querySelector('.welcome-text .highlight');
+    const userName = nameEl ? nameEl.innerText.trim() : 'Candidate';
+
+    tokenEl.style.display = 'block';
+    tokenEl.innerHTML = `Session: <strong style="color:var(--accent);">#${shortHash}</strong> | User: <strong style="color:var(--accent);">${userName}</strong>`;
+}
+
+try {
+    let reportToRender = null;
+
+    // --- STEP 1: PRIORITIZE SUPABASE (Persistence) ---
+    if (sessionId) {
+        console.log('[Results] Fetching from Supabase for session:', sessionId);
+        const { data: report, error: fetchErr } = await window.supabase
+            .from('interview_reports')
+            .select(`
+                    *,
+                    interview_sessions (
+                        total_time_seconds,
+                        custom_job_title,
+                        status
+                    )
+                `)
+            .eq('session_id', sessionId)
+            .maybeSingle();
+
+        if (fetchErr) console.warn('[Results] Supabase fetch error:', fetchErr);
+
+        if (report) {
+            console.log('[Results] Report found in database.');
+            reportToRender = report;
         }
     }
 
-    try {
-        // --- STEP 1: CHECK LOCALSTORAGE (Instant Load) ---
-        // This is our primary data source for the session we just finished.
+    // --- STEP 2: FALLBACK TO LOCALSTORAGE (Instant/Recent) ---
+    if (!reportToRender) {
         const localData = localStorage.getItem('latest_interview_report');
         if (localData) {
             try {
                 const parsed = JSON.parse(localData);
-                // Only use it if it matches the current session in URL
-                if (!sessionId || parsed.session_id === sessionId) {
-                    console.log('[Results] Loading report from localStorage (Instant)');
-                    renderFullReport(parsed);
-                    return;
+                // Match by sessionId if possible. If the old data is missing a session_id entirely, accept it anyway.
+                if (!sessionId || parsed.session_id === sessionId || !parsed.session_id) {
+                    console.log('[Results] Falling back to localStorage data.');
+                    reportToRender = parsed;
                 }
             } catch (e) {
-                console.warn('[Results] Could not parse localStorage report:', e);
+                console.warn('[Results] LocalStorage parse error:', e);
             }
         }
-
-        // --- STEP 2: FALLBACK TO SUPABASE ---
-        // Used when viewing history or if localStorage was cleared.
-        console.log('[Results] Fetching from Supabase (Historical)');
-        const { data: report, error: fetchErr } = await window.supabase
-            .from('interview_reports')
-            .select(`
-                *,
-                interview_sessions (
-                    total_time_seconds,
-                    custom_job_title,
-                    jobs (title, company)
-                )
-            `)
-            .eq('session_id', sessionId)
-            .maybeSingle();
-
-        if (fetchErr) throw fetchErr;
-
-        if (!report) {
-            console.warn('[Results] No report found in database for session:', sessionId);
-            throw new Error('No report found for this session.');
-        }
-
-        console.log('[Results] Report data retrieved:', report);
-        renderFullReport(report);
-
-    } catch (err) {
-        console.error('[Results] Page Load Error:', err);
-        const loadingEl = document.getElementById('results-loading');
-        showError(loadingEl, err.message || 'Failed to load report.');
     }
+
+    // --- STEP 3: RENDER OR ERROR ---
+    if (reportToRender) {
+        renderFullReport(reportToRender);
+        // Initialize the bottom global analytics section (Cumulative Score & History)
+        initGlobalAnalytics(null, null);
+    } else {
+        throw new Error('Could not find report data in database or local storage.');
+    }
+
+} catch (err) {
+    console.error('[Results] Page Load Error:', err);
+    showError(loadingEl, err.message || 'Failed to load report.');
 }
+
 
 /** 
  * Modular rendering function to handle both localStorage and Supabase data sources
@@ -152,8 +274,19 @@ function renderFullReport(report) {
 
     // --- EXTRACT METADATA ---
     const session = report.interview_sessions;
-    const roleTitle = session?.jobs?.title || session?.custom_job_title || report.role_title || 'AI Evaluation';
-    const company = session?.jobs?.company || report.company_name || 'AI Hire';
+
+    // Check roadmap_items JSON for deep-stored branding first
+    let meta = {};
+    try {
+        const raw = report.roadmap_items;
+        meta = (typeof raw === 'object') ? raw : JSON.parse(raw || '{}');
+    } catch (e) { }
+
+    const metaCompany = meta.company_name || meta.company || (meta.original && meta.original.company_name);
+    const metaRole = meta.role_title || meta.role || (meta.original && meta.original.role_title);
+
+    const roleTitle = metaRole || session?.jobs?.title || session?.custom_job_title || report.role_title || 'AI Evaluation';
+    const company = metaCompany || session?.jobs?.company || report.company_name || 'AI Hire';
     const duration = session?.total_time_seconds || report.seconds_elapsed || 0;
 
     // UI Updates
@@ -264,10 +397,10 @@ function renderQACards(qaBreakdown) {
 
     container.innerHTML = qaBreakdown.map((item, index) => {
         const score = Number(item.score || 0);
+        const feedback = item.feedback || 'No feedback available.';
         const relevance = Number(item.relevance || 0);
         const correctness = Number(item.correctness || 0);
         const clarity = Number(item.clarity || 0);
-        const feedback = item.feedback || 'No feedback available.';
 
         // Score tier
         let scoreClass = 'score-low';
@@ -414,7 +547,6 @@ async function initGlobalAnalytics(loadingEl, contentEl) {
             .from('interview_sessions')
             .select(`
                 *,
-                jobs(title, company),
                 interview_reports(technical_score, communication_score, confidence_score)
             `)
             .eq('user_id', user.id)
@@ -436,17 +568,44 @@ async function initGlobalAnalytics(loadingEl, contentEl) {
 
         if (!interviews || interviews.length === 0) {
             if (avgEl) avgEl.innerText = '0%';
+            // Render List (All past interviews as Cards)
             if (listEl) {
-                listEl.innerHTML = `
-                    <div style="text-align:center; padding:40px 20px; background:var(--surface2); border-radius:24px; border:1px dashed var(--border); margin-top:20px;">
-                        <i class="fas fa-clipboard-check" style="font-size:3rem; color:var(--text-dim); margin-bottom:20px; display:block; opacity:0.3;"></i>
-                        <p style="color:var(--text); font-size:1.1rem; font-weight:600; margin-bottom:12px;">You have no reports yet.</p>
-                        <p style="color:var(--text-dim); margin-bottom:24px; font-size:0.95rem; line-height:1.5;">Take your first interview to see your performance insights.</p>
-                        <a href="/explore" class="aurora-btn" style="text-decoration:none; display:inline-flex; align-items:center; gap:10px; padding:12px 28px; background:var(--accent); color:white; border-radius:14px; font-weight:700; transition:0.2s;">
-                            <i class="fas fa-play"></i> Start Interview
-                        </a>
+                // Remove the .slice(0, 5) to show EVERYTHING
+                listEl.innerHTML = interviews.map(s => {
+                    const r = s.interview_reports && s.interview_reports[0];
+                    if (!r) return ''; // Skip if report doesn't exist
+
+                    const date = new Date(s.started_at).toLocaleDateString('en-US', {
+                        month: 'short', day: 'numeric', year: 'numeric'
+                    });
+
+                    // Calculate display score
+                    const score = Math.round((Number(r.technical_score || 0) +
+                        Number(r.communication_score || 0) +
+                        Number(r.confidence_score || 0)) / 3);
+
+                    const role = s.custom_job_title || 'Technical Interview';
+                    const company = r.company_name || 'AI Hire';
+
+                    return `
+                    <div class="premium-card animate-in" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; margin-bottom: 15px; border-left: 4px solid var(--accent);">
+                        <div style="flex: 1;">
+                            <div style="font-size: 0.75rem; color: var(--accent); font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">${date}</div>
+                            <h3 style="margin: 5px 0; font-size: 1.1rem; color: white;">${role}</h3>
+                            <div style="font-size: 0.85rem; color: var(--text-dim);">${company}</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 20px;">
+                            <div style="text-align: center; min-width: 60px;">
+                                <div style="font-size: 1.5rem; font-weight: 900; color: white;">${score}%</div>
+                                <div style="font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase;">Score</div>
+                            </div>
+                            <a href="/results?session_id=${s.id}" class="btn-export" style="text-decoration: none; padding: 10px 15px; font-size: 0.8rem; white-space: nowrap;">
+                                View Report <i class="fas fa-arrow-right" style="margin-left: 5px;"></i>
+                            </a>
+                        </div>
                     </div>
                 `;
+                }).join('');
             }
             return;
         }
@@ -466,17 +625,76 @@ async function initGlobalAnalytics(loadingEl, contentEl) {
         if (avgEl) avgEl.innerText = finalAvg + '%';
 
         // Render List (Top 5)
+        // Render List (All Sessions as Horizontal Cards)
         if (listEl) {
-            listEl.innerHTML = interviews.slice(0, 5).map(s => {
+            // Remove the .slice(0, 5) to show ALL interviews
+            listEl.innerHTML = interviews.map(s => {
                 const r = s.interview_reports && s.interview_reports[0];
-                if (!r) return '';
-                const d = new Date(s.started_at).toLocaleDateString();
-                const score = Math.round((Number(r.technical_score || 0) + Number(r.communication_score || 0) + Number(r.confidence_score || 0)) / 3);
+                if (!r) return ''; // Skip sessions without a generated report
+
+                const date = new Date(s.started_at).toLocaleDateString();
+
+                let scoreDisplay = '--';
+                const score = Math.round((Number(r.technical_score || 0) +
+                    Number(r.communication_score || 0) +
+                    Number(r.confidence_score || 0)) / 3);
+                scoreDisplay = `${score}%`;
+
+                // --- BRANDING MAPPING & FALLBACKS ---
+                const JOB_ID_MAP = {
+                    'me-front': 'Meta', 'ms-full': 'Microsoft', 'g-back': 'Google',
+                    's-front': 'Stripe', 'o-ml': 'OpenAI', 'a-back': 'Amazon',
+                    't-ds': 'Tesla', 'ap-ios': 'Apple', 'n-devops': 'Netflix', 'c-sec': 'Cloudflare'
+                };
+                const TITLE_MAP = {
+                    'iOS Developer': 'Apple',
+                    'Frontend Developer': 'Stripe',
+                    'Backend Developer': 'Amazon',
+                    'ML Research Engineer': 'OpenAI',
+                    'Senior Backend Engineer': 'Google',
+                    'Data Scientist': 'Tesla',
+                    'DevOps Engineer': 'Netflix',
+                    'Security Engineer': 'Cloudflare'
+                };
+
+                let company = JOB_ID_MAP[s.job_id] || TITLE_MAP[s.custom_job_title] || 'AI Hire';
+
+                try {
+                    const meta = (typeof r.roadmap_items === 'object')
+                        ? r.roadmap_items
+                        : JSON.parse(r.roadmap_items || '{}');
+                    const metaCompany = meta.company_name || meta.company || (meta.original && meta.original.company_name);
+                    const metaRole = meta.role_title || meta.role || (meta.original && meta.original.role_title);
+                    company = metaCompany || r.company_name || company;
+                    if (metaRole) s.custom_job_title = metaRole;
+                } catch (e) { }
+
+                let role = s.custom_job_title || 'Technical Interview';
+
+                let displayStatus = s.status || 'completed';
+                if (displayStatus === 'in_progress') displayStatus = 'ongoing';
+
                 return `
-                    <a href="/results?session_id=${s.id}" class="glass-pill" style="display:flex; justify-content:space-between; text-decoration:none; width:100%; padding:12px 20px; background:rgba(255,255,255,0.03); border-radius:12px; margin-bottom:8px; border:1px solid var(--border);">
-                        <span><i class="fas fa-calendar-alt" style="margin-right:10px; color:var(--accent);"></i>${d}</span>
-                        <strong style="color:var(--accent);">${score}%</strong>
-                    </a>
+                    <div class="history-row" data-status="${displayStatus}">
+                        <div class="job-meta">
+                            <span class="j-role">${role}</span>
+                            <span class="j-company">${company}</span>
+                        </div>
+
+                        <div class="session-date">
+                            ${date}
+                        </div>
+
+                        <div class="score-pill">${scoreDisplay}</div>
+
+                        <div class="status-glow ${displayStatus}">
+                            <span class="s-dot"></span>${displayStatus === 'ongoing' ? 'IN PROGRESS' : displayStatus.toUpperCase()}
+                        </div>
+
+                        <a href="/results?session_id=${s.id}" class="aurora-link-btn">
+                            View Report
+                        </a>
+                    </div>
                 `;
             }).join('');
         }

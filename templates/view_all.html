@@ -145,17 +145,75 @@
         }
         .premium-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,165,233,0.1); }
 
+        /* Stats Cards */
+        .history-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .h-stat-card {
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .h-stat-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.1);
+            background: rgba(15, 23, 42, 0.6);
+        }
+
+        .h-stat-icon {
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; flex-shrink: 0;
+        }
+        .h-stat-icon.blue  { background: rgba(14,165,233,0.15); color: var(--accent); }
+        .h-stat-icon.green { background: rgba(34,197,94,0.15);  color: #4ade80; }
+        .h-stat-icon.amber { background: rgba(251,191,36,0.15); color: #fbbf24; }
+        .h-stat-icon.indigo{ background: rgba(99,102,241,0.15); color: #818cf8; }
+
+        .h-stat-info h3 { font-size: 1.4rem; font-weight: 800; }
+        .h-stat-info p  { font-size: 0.75rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
         /* History Rows */
         .history-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 40px; }
         
         .history-row {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 20px 24px; border-radius: 16px; background: var(--surface);
-            border: 1px solid var(--border); transition: all 0.3s ease;
+            padding: 20px 24px; border-radius: 20px; 
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border); 
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
         }
         .history-row:hover {
             border-color: rgba(14,165,233,0.3); transform: translateX(5px);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            background: rgba(15, 23, 42, 0.6);
+        }
+
+        /* State Specific Glows */
+        .history-row.completed-state::after {
+            content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px;
+            background: #4ade80; border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 10px #4ade80;
+        }
+        .history-row.ongoing-state::after {
+            content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px;
+            background: #fbbf24; border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 10px #fbbf24;
         }
 
         .job-meta { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 250px; }
@@ -170,12 +228,14 @@
         }
 
         .status-glow {
-            display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.5px; width: 120px; text-transform: uppercase;
+            display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 800; 
+            letter-spacing: 0.5px; width: 140px; text-transform: uppercase; margin-left: 24px;
         }
         .status-glow .s-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
         
-        .status-glow.completed { color: #4ade80; }
-        .status-glow.remaining { color: #fbbf24; }
+        .status-glow.completed { color: #4ade80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.3); }
+        .status-glow.ongoing { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.3); }
+        .status-glow.in_progress { color: #fbbf24; }
         .status-glow.approved { color: #a855f7; }
         .status-glow.rejected { color: #f87171; }
 
@@ -251,8 +311,39 @@
             <div class="filter-pills">
                 <button class="glass-pill active" onclick="filterHistoryStatus('all', this)">All</button>
                 <button class="glass-pill" onclick="filterHistoryStatus('completed', this)">Completed</button>
-                <button class="glass-pill" onclick="filterHistoryStatus('approved', this)">Approved</button>
-                <button class="glass-pill" onclick="filterHistoryStatus('rejected', this)">Rejected</button>
+                <button class="glass-pill" onclick="filterHistoryStatus('ongoing', this)">In Progress</button>
+            </div>
+        </section>
+
+        <!-- STATS SUMMARY CARDS -->
+        <section class="history-stats-grid">
+            <div class="h-stat-card">
+                <div class="h-stat-icon blue"><i class="fas fa-layer-group"></i></div>
+                <div class="h-stat-info">
+                    <h3 id="hist-total">—</h3>
+                    <p>Total</p>
+                </div>
+            </div>
+            <div class="h-stat-card">
+                <div class="h-stat-icon green"><i class="fas fa-check-double"></i></div>
+                <div class="h-stat-info">
+                    <h3 id="hist-completed">—</h3>
+                    <p>Completed</p>
+                </div>
+            </div>
+            <div class="h-stat-card">
+                <div class="h-stat-icon amber"><i class="fas fa-clock"></i></div>
+                <div class="h-stat-info">
+                    <h3 id="hist-ongoing">—</h3>
+                    <p>In Progress</p>
+                </div>
+            </div>
+            <div class="h-stat-card">
+                <div class="h-stat-icon indigo"><i class="fas fa-star"></i></div>
+                <div class="h-stat-info">
+                    <h3 id="hist-avg">—</h3>
+                    <p>Avg Score</p>
+                </div>
             </div>
         </section>
 

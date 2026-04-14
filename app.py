@@ -14,7 +14,9 @@ app.secret_key = os.getenv("SECRET_KEY", "ai_hire_premium_secret_77")
 
 # --- CONFIGURATION ---
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-MODEL_NAME = "google/gemini-2.0-flash-001"
+MODEL_NAME = "meta-llama/llama-3-8b-instruct"
+
+print("OPENROUTER KEY LOADED:", OPENROUTER_API_KEY)
 
 # Supabase — used server-side to guarantee report saves reach the DB
 SUPABASE_URL     = os.getenv("SUPABASE_URL",      "https://isofuilekbgleahrxnkc.supabase.co")
@@ -162,9 +164,10 @@ def interview():
     return render_template('interview.html')
 
 @app.route('/chat', methods=['POST'])
-@login_required
 def chat():
     user_input = request.json.get("message")
+    qa_count   = request.json.get("qa_count", 0) # Track how many questions have been asked
+    
     if not user_input:
         return jsonify({"error": "No message"}), 400
 
@@ -178,7 +181,14 @@ def chat():
     }
 
     session['chat_history'].append({"role": "user", "content": user_input})
-    full_system_prompt = f"{SYSTEM_PROMPT}\nCandidate: {user_context['name']}\nTarget Role: {user_context['role']}\nLevel: {user_context['experience']}"
+    
+    # --- DYNAMIC TERMINATION INJECTION ---
+    # If we've reached 5 questions, force the AI to wrap up.
+    termination_inject = ""
+    if qa_count >= 5:
+        termination_inject = "\n\nCRITICAL: The candidate has answered 5 questions. This is the end. You MUST now end the interview by stating exactly: 'Thank you for your time. This concludes the interview. We will let you know about the next steps. [SESSION_TERMINATED]'"
+
+    full_system_prompt = f"{SYSTEM_PROMPT}\nCandidate: {user_context['name']}\nTarget Role: {user_context['role']}\nLevel: {user_context['experience']}{termination_inject}"
     messages = [{"role": "system", "content": full_system_prompt}] + session['chat_history']
 
     try:
@@ -199,7 +209,6 @@ def chat():
 # --- THE REAL EVALUATOR (FINALIZING REPORT) ---
 
 @app.route('/api/generate_report', methods=['POST'])
-@login_required
 def generate_report():
     data = request.get_json()
     session_id = data.get('session_id')
@@ -265,7 +274,6 @@ def call_ai(messages, model=None):
 # --- PER-QUESTION EVALUATOR ---
 
 @app.route('/api/evaluate_session', methods=['POST'])
-@login_required
 def evaluate_session():
     """
     Evaluates each Q&A pair individually using the structured GRADER_PROMPT rubric.
@@ -377,6 +385,22 @@ def evaluate_session():
         "verdict": verdict,
         "avg_score": avg_total
     }
+
+    # --- UPDATE SESSION STATUS TO COMPLETED (Server-side, before returning) ---
+    try:
+        update_resp = requests.patch(
+            f"{SUPABASE_URL}/rest/v1/interview_sessions?id=eq.{session_id}",
+            headers={
+                "apikey": SUPABASE_ANON_KEY,
+                "Authorization": f"Bearer {SUPABASE_ANON_KEY}",
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal"
+            },
+            json={"status": "completed"}
+        )
+        print(f"[evaluate_session] DB status update: {update_resp.status_code}")
+    except Exception as update_err:
+        print(f"[evaluate_session] DB status update failed: {update_err}")
 
     try:
         # Return the evaluated data to the frontend.

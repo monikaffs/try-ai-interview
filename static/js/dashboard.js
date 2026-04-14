@@ -11,11 +11,11 @@
 async function guardDashboard() {
     const { data: { session } } = await window.supabase.auth.getSession();
 
-    if (!session) {
-        // No Supabase session — not logged in
-        window.location.href = '/login';
-        return false;
-    }
+    // if (!session) {
+    //     // No Supabase session — not logged in
+    //     window.location.href = '/login';
+    //     return false;
+    // }
 
     // Optional: if Flask session is missing but Supabase session exists,
     // re-sync silently so server-side rendering works correctly on reload.
@@ -67,9 +67,15 @@ async function initDashboard() {
     // Guard first
     const ok = await guardDashboard();
     if (!ok) return;
+    const { data, error } = await window.supabase.auth.getSession();
 
-    const { data: { user } } = await window.supabase.auth.getUser();
-    if (!user) return;
+    const user = data?.session?.user;
+
+    if (!user) {
+        console.log("No user found");
+        return;
+    }
+
 
     // 1. Fetch interview sessions (with reports for score calc)
     const { data: sessions, error: sErr } = await window.supabase
@@ -78,12 +84,12 @@ async function initDashboard() {
         .eq('user_id', user.id);
 
     if (!sErr && sessions) {
-        const completed  = sessions.filter(s => s.status === 'completed');
+        const completed = sessions.filter(s => s.status === 'completed');
         const inProgress = sessions.filter(s => s.status === 'in_progress');
-        
+
         let grandTotal = 0;
         let countedReports = 0;
-        
+
         completed.forEach(s => {
             const r = s.interview_reports && s.interview_reports[0];
             if (r) {
@@ -105,7 +111,19 @@ async function initDashboard() {
     // 2. Fetch recent history (last 5)
     const { data: history, error: hErr } = await window.supabase
         .from('interview_sessions')
-        .select(`id, started_at, status, job_role, company_name, interview_reports (technical_score, communication_score, confidence_score)`)
+        .select(`
+        id,
+        started_at,
+        status,
+        custom_job_title,
+        total_time_seconds,
+        interview_reports (
+            technical_score,
+            communication_score,
+            confidence_score,
+            roadmap_items
+        )
+    `)
         .eq('user_id', user.id)
         .order('started_at', { ascending: false })
         .limit(5);
@@ -117,25 +135,67 @@ async function initDashboard() {
         } else {
             historyContainer.innerHTML = history.map(h => {
                 const report = h.interview_reports && h.interview_reports[0];
+
+                const JOB_ID_MAP = {
+                    'me-front': 'Meta', 'ms-full': 'Microsoft', 'g-back': 'Google',
+                    's-front': 'Stripe', 'o-ml': 'OpenAI', 'a-back': 'Amazon',
+                    't-ds': 'Tesla', 'ap-ios': 'Apple', 'n-devops': 'Netflix', 'c-sec': 'Cloudflare'
+                };
+
+                const TITLE_MAP = {
+                    'iOS Developer': 'Apple',
+                    'Frontend Developer': 'Stripe',
+                    'Backend Developer': 'Amazon',
+                    'ML Research Engineer': 'OpenAI',
+                    'Senior Backend Engineer': 'Google',
+                    'Data Scientist': 'Tesla',
+                    'DevOps Engineer': 'Netflix',
+                    'Security Engineer': 'Cloudflare'
+                };
+
                 let scoreDisplay = 'N/A';
+                let role = h.custom_job_title || 'AI Interview';
+                let company = JOB_ID_MAP[h.job_id] || TITLE_MAP[role] || 'AI Hire';
+                
                 if (report) {
                     const avg = (Number(report.technical_score || 0) + Number(report.communication_score || 0) + Number(report.confidence_score || 0)) / 3;
                     scoreDisplay = `${Math.round(avg)}%`;
+
+                    // --- EXTRACT BRANDING FROM JSON METADATA ---
+                    try {
+                        const meta = (typeof report.roadmap_items === 'object') 
+                            ? report.roadmap_items 
+                            : JSON.parse(report.roadmap_items || '{}');
+                        
+                        company = meta.company_name || company;
+                        if (meta.role_title) role = meta.role_title;
+                    } catch (e) {
+                        console.warn("[Dashboard] Metadata parse error:", e);
+                    }
                 }
-                const date = new Date(h.started_at).toLocaleDateString();
-                const role = h.job_role || h.custom_job_title || 'AI Interview';
-                const company = h.company_name || 'AI Hire';
+
+                const date = h.started_at ? new Date(h.started_at).toLocaleDateString() : 'N/A';
+                
+                // --- REAL DATA STATUS MAPPING ---
+                // 1. Check database status
+                let displayStatus = h.status || 'in_progress';
+
+                // 2. Safety Check: If a report exists, it IS completed
+                if (report) displayStatus = 'completed';
+                
+                // Map 'in_progress' to 'ongoing' for CSS compatibility
+                if (displayStatus === 'in_progress') displayStatus = 'ongoing';
 
                 return `
-                    <div class="history-row" data-status="${h.status}">
+                    <div class="history-row ${displayStatus}-state" data-status="${displayStatus}">
                         <div class="job-meta">
                             <span class="j-role">${role}</span>
                             <span class="j-company">${company}</span>
                         </div>
                         <div class="session-date" style="font-size:0.8rem; color:var(--text-dim);">${date}</div>
                         <div class="score-pill">${scoreDisplay}</div>
-                        <div class="status-glow ${h.status}">
-                            <span class="s-dot"></span>${h.status.toUpperCase()}
+                        <div class="status-glow ${displayStatus}">
+                            <span class="s-dot"></span>${displayStatus === 'ongoing' ? 'IN PROGRESS' : displayStatus.toUpperCase()}
                         </div>
                         <a href="/results?session_id=${h.id}" class="aurora-link-btn">View Report</a>
                     </div>`;

@@ -21,7 +21,8 @@ Never move forward without a proper response.
 
 CRITICAL ENDING RULE:
 * Limit the interview to exactly 3-5 core technical or behavioral questions.
-* Once the candidate has answered the final question, you MUST end the interview strictly by including the phrase "Thank you" in your final sentence so the system can gracefully terminate the session. Do not continue asking questions after this point.
+* Once the candidate has answered the final question, you MUST end the interview by stating exactly: "Thank you for your time. This concludes the interview. We will let you know about the next steps. [SESSION_TERMINATED]"
+* Do not continue asking questions or acknowledging more input after you have decided to end the interview.
 """
 
 # --- PER-QUESTION GRADER PROMPT ---

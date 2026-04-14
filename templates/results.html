@@ -5,32 +5,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Performance Report | AI Hire</title>
-    <meta name="description" content="View your AI interview performance report with per-question scoring and detailed feedback.">
+    <meta name="description"
+        content="View your AI interview performance report with per-question scoring and detailed feedback.">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
 
     <style>
         /* ====================================
            DESIGN TOKENS
         ==================================== */
         :root {
-            --bg-base:    #020617;
-            --surface:    #0f172a;
-            --surface2:   #1e293b;
-            --surface3:   #263352;
-            --accent:     #0ea5e9;
+            --bg-base: #020617;
+            --surface: #0f172a;
+            --surface2: #1e293b;
+            --surface3: #263352;
+            --accent: #0ea5e9;
             --accent-nav: #1e40af;
-            --green:      #22c55e;
-            --amber:      #f59e0b;
-            --red:        #ef4444;
-            --text:       #f1f5f9;
-            --text-dim:   #94a3b8;
-            --border:     rgba(255,255,255,0.07);
-            --sidebar-w:  240px;
+            --green: #22c55e;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --border: rgba(255, 255, 255, 0.07);
+            --sidebar-w: 240px;
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
         body {
             background: var(--bg-base);
@@ -44,14 +50,16 @@
         /* ---- SIDEBAR ---- */
         .premium-sidebar {
             width: var(--sidebar-w);
-            background: rgba(15,23,42,0.97);
+            background: rgba(15, 23, 42, 0.97);
             border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             padding: 32px 0;
             position: fixed;
-            top: 0; left: 0; bottom: 0;
+            top: 0;
+            left: 0;
+            bottom: 0;
             z-index: 100;
             backdrop-filter: blur(20px);
         }
@@ -64,9 +72,17 @@
             margin-bottom: 36px;
             letter-spacing: -1px;
         }
-        .brand-logo .dot { color: var(--accent); }
 
-        .nav-menu { display: flex; flex-direction: column; gap: 4px; padding: 0 14px; }
+        .brand-logo .dot {
+            color: var(--accent);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 0 14px;
+        }
 
         .qa-list {
             display: flex;
@@ -76,9 +92,19 @@
             overflow-y: auto;
             padding-right: 10px;
         }
-        .qa-list::-webkit-scrollbar { width: 6px; }
-        .qa-list::-webkit-scrollbar-track { background: transparent; }
-        .qa-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.05); border-radius: 10px; }
+
+        .qa-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .qa-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .qa-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
 
         .nav-item {
             display: flex;
@@ -92,23 +118,45 @@
             font-weight: 600;
             transition: all 0.2s;
         }
-        .nav-item:hover { background: rgba(255,255,255,0.06); color: white; }
-        .nav-item.active { background: rgba(14,165,233,0.12); color: var(--accent); }
-        .nav-item i { width: 18px; text-align: center; font-size: 0.95rem; }
-        .logout-btn-red { color: #f87171; }
-        .logout-btn-red:hover { background: rgba(239,68,68,0.1); color: #f87171; }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: white;
+        }
+
+        .nav-item.active {
+            background: rgba(14, 165, 233, 0.12);
+            color: var(--accent);
+        }
+
+        .nav-item i {
+            width: 18px;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+
+        .logout-btn-red {
+            color: #f87171;
+        }
+
+        .logout-btn-red:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+        }
 
         /* ---- MAIN CONTENT ---- */
         .main-viewport {
-            margin-left: var(--sidebar-w); 
-            flex: 1; 
-            padding: 36px 40px; 
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            padding: 36px 40px;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
         }
 
-        .dashboard-content { flex: 1; }
+        .dashboard-content {
+            flex: 1;
+        }
 
         .dashboard-content {
             width: 100%;
@@ -123,9 +171,21 @@
             margin-bottom: 40px;
         }
 
-        .welcome-text h1 { font-size: 1.9rem; font-weight: 800; margin-bottom: 6px; }
-        .welcome-text p { color: var(--text-dim); font-size: 0.97rem; }
-        .highlight { color: var(--accent); font-weight: 700; }
+        .welcome-text h1 {
+            font-size: 1.9rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .welcome-text p {
+            color: var(--text-dim);
+            font-size: 0.97rem;
+        }
+
+        .highlight {
+            color: var(--accent);
+            font-weight: 700;
+        }
 
         .btn-export {
             background: linear-gradient(135deg, var(--accent-nav), var(--accent));
@@ -137,12 +197,16 @@
             font-size: 0.9rem;
             cursor: pointer;
             transition: 0.2s;
-            box-shadow: 0 4px 15px rgba(14,165,233,0.2);
+            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.2);
             display: flex;
             align-items: center;
             gap: 8px;
         }
-        .btn-export:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(14,165,233,0.3); }
+
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.3);
+        }
 
         /* ---- PREMIUM CARD ---- */
         .premium-card {
@@ -151,7 +215,7 @@
             border-radius: 22px;
             padding: 28px;
             margin-bottom: 24px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
             transition: box-shadow 0.2s;
         }
 
@@ -179,7 +243,11 @@
             align-items: center;
         }
 
-        .score-ring-wrap { display: flex; justify-content: center; align-items: center; }
+        .score-ring-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
         .score-ring {
             width: 175px;
@@ -190,7 +258,7 @@
             justify-content: center;
             position: relative;
             background: conic-gradient(var(--accent-nav) 0deg, var(--surface2) 0deg);
-            box-shadow: 0 0 30px rgba(14,165,233,0.1);
+            box-shadow: 0 0 30px rgba(14, 165, 233, 0.1);
             transition: background 0.3s ease;
         }
 
@@ -203,11 +271,22 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5);
         }
 
-        .big-score { font-size: 3rem; font-weight: 900; color: white; line-height: 1; }
-        .score-denom { font-size: 0.95rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
+        .big-score {
+            font-size: 3rem;
+            font-weight: 900;
+            color: white;
+            line-height: 1;
+        }
+
+        .score-denom {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-top: 2px;
+        }
 
         .results-hero-card {
             display: flex;
@@ -218,18 +297,41 @@
             border-radius: 20px;
             padding: 30px 40px;
             margin-bottom: 30px;
-            box-shadow: 0 15px 45px rgba(0,0,0,0.3);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.3);
             position: relative;
             overflow: hidden;
             animation: fadeInUp 0.5s ease forwards;
             gap: 40px;
         }
+
         .results-hero-card::after {
-            content: ''; position: absolute; top:0; left:0; width: 4px; height: 100%; background: var(--accent);
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
         }
-        .hero-main-info { flex: 1; }
-        .hero-job-title { font-size: 1.6rem; font-weight: 800; color: white; margin-bottom: 6px; }
-        .hero-company { font-size: 1rem; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+        .hero-main-info {
+            flex: 1;
+        }
+
+        .hero-job-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 6px;
+        }
+
+        .hero-company {
+            font-size: 1rem;
+            color: var(--accent);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
 
         /* -- SCORE RING UI -- */
         .score-ring-wrap {
@@ -237,6 +339,7 @@
             align-items: center;
             justify-content: center;
         }
+
         .score-ring {
             width: 140px;
             height: 140px;
@@ -245,9 +348,10 @@
             align-items: center;
             justify-content: center;
             background: conic-gradient(var(--accent) 0deg, var(--surface2) 0deg);
-            box-shadow: 0 0 25px rgba(14,165,233,0.15);
+            box-shadow: 0 0 25px rgba(14, 165, 233, 0.15);
             transition: background 0.3s ease;
         }
+
         .score-inner {
             width: 110px;
             height: 110px;
@@ -257,24 +361,62 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
         }
-        .big-score { font-size: 2.2rem; font-weight: 900; color: white; line-height: 1; }
-        .score-denom { font-size: 0.8rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
-        
-        .hero-stats-row { 
-            display: flex; 
+
+        .big-score {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: white;
+            line-height: 1;
+        }
+
+        .score-denom {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-top: 2px;
+        }
+
+        .hero-stats-row {
+            display: flex;
             gap: 40px;
             align-items: center;
             padding-left: 40px;
             border-left: 1px solid var(--border);
         }
-        .hero-stat-item { text-align: center; }
-        .h-stat-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; font-weight: 700; }
-        .h-stat-value { font-size: 1.4rem; font-weight: 800; color: white; }
-        .h-stat-value span { color: var(--accent); font-size: 0.9rem; }
 
-        .session-token { font-family: monospace; font-size: 0.8rem; color: var(--text-dim-more); margin-top: 10px; display: block; }
+        .hero-stat-item {
+            text-align: center;
+        }
+
+        .h-stat-label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .h-stat-value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: white;
+        }
+
+        .h-stat-value span {
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        .session-token {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: var(--text-dim-more);
+            margin-top: 10px;
+            display: block;
+        }
 
         /* ---- VERDICT ---- */
         .verdict-card {
@@ -295,13 +437,30 @@
             flex-shrink: 0;
         }
 
-        .verdict-text h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
-        .verdict-text p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.5; }
+        .verdict-text h3 {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .verdict-text p {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
 
         /* ---- METRIC BARS ---- */
-        .metrics-grid { display: flex; flex-direction: column; gap: 20px; }
+        .metrics-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
 
-        .metric-row { display: flex; flex-direction: column; gap: 8px; }
+        .metric-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
 
         .m-label {
             display: flex;
@@ -309,7 +468,10 @@
             font-size: 0.9rem;
             font-weight: 700;
         }
-        .m-label span:last-child { color: var(--accent); }
+
+        .m-label span:last-child {
+            color: var(--accent);
+        }
 
         .bar-track {
             height: 10px;
@@ -327,17 +489,27 @@
         }
 
         /* ---- Q&A CARDS ---- */
-        .qa-list { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 16px; 
-            max-height: 70vh; 
-            overflow-y: auto; 
+        .qa-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-height: 70vh;
+            overflow-y: auto;
             padding-right: 8px;
         }
-        .qa-list::-webkit-scrollbar { width: 6px; }
-        .qa-list::-webkit-scrollbar-track { background: transparent; }
-        .qa-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.05); border-radius: 10px; }
+
+        .qa-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .qa-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .qa-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
 
         .qa-card {
             background: var(--surface2);
@@ -346,7 +518,10 @@
             overflow: hidden;
             transition: box-shadow 0.2s;
         }
-        .qa-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+
+        .qa-card:hover {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
 
         .qa-card-header {
             display: flex;
@@ -356,7 +531,9 @@
             gap: 16px;
         }
 
-        .qa-question-wrap { flex: 1; }
+        .qa-question-wrap {
+            flex: 1;
+        }
 
         .q-number {
             font-size: 0.7rem;
@@ -390,6 +567,7 @@
             font-size: 1.6rem;
             line-height: 1;
         }
+
         .score-badge .s-den {
             font-size: 0.7rem;
             opacity: 0.75;
@@ -397,14 +575,30 @@
         }
 
         /* Score color tiers */
-        .score-high   { background: rgba(34,197,94,0.15);  color: #4ade80;  border: 1px solid rgba(34,197,94,0.3);  }
-        .score-mid    { background: rgba(245,158,11,0.15); color: #fbbf24;  border: 1px solid rgba(245,158,11,0.3); }
-        .score-low    { background: rgba(239,68,68,0.15);  color: #f87171;  border: 1px solid rgba(239,68,68,0.3);  }
+        .score-high {
+            background: rgba(34, 197, 94, 0.15);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
 
-        .qa-card-body { padding: 0 22px 20px; }
+        .score-mid {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .score-low {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .qa-card-body {
+            padding: 0 22px 20px;
+        }
 
         .qa-answer-box {
-            background: rgba(0,0,0,0.2);
+            background: rgba(0, 0, 0, 0.2);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 14px 16px;
@@ -449,25 +643,46 @@
             align-items: flex-start;
             padding: 12px 14px;
             border-radius: 10px;
-            background: rgba(14,165,233,0.05);
+            background: rgba(14, 165, 233, 0.05);
             border-left: 3px solid var(--accent);
         }
 
-        .qa-feedback i { color: var(--accent); margin-top: 2px; font-size: 0.85rem; flex-shrink: 0; }
-        .qa-feedback p { font-size: 0.85rem; color: var(--text-dim); line-height: 1.5; }
+        .qa-feedback i {
+            color: var(--accent);
+            margin-top: 2px;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .qa-feedback p {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
 
         /* ---- AI INSIGHT ---- */
-        .insight-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+        .insight-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
         .ai-icon {
-            width: 46px; height: 46px;
-            background: rgba(14,165,233,0.1);
+            width: 46px;
+            height: 46px;
+            background: rgba(14, 165, 233, 0.1);
             border: 1px solid var(--accent);
             border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            color: var(--accent); font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 1.3rem;
         }
+
         .insight-body {
-            background: rgba(255,255,255,0.02);
+            background: rgba(255, 255, 255, 0.02);
             padding: 20px;
             border-radius: 14px;
             border: 1px solid var(--border);
@@ -476,10 +691,10 @@
             font-size: 0.93rem;
         }
 
-        /* ---- FOOTER ---- */
+        /* ---- PREMIUM FOOTER ---- */
         .dashboard-footer {
-            margin-top: 20px;
-            padding: 32px 0;
+            margin-top: 60px;
+            padding-top: 32px;
             border-top: 1px solid var(--border);
             display: flex;
             justify-content: space-between;
@@ -487,10 +702,36 @@
             color: var(--text-dim);
             font-size: 0.85rem;
         }
-        .footer-logo { color: white; font-size: 1.1rem; font-weight: 800; margin-bottom: 6px; }
-        .footer-logo span { color: var(--accent); }
-        .socials { display: flex; gap: 16px; font-size: 1.1rem; }
-        .socials i:hover { color: white; cursor: pointer; }
+
+        .footer-brand h4 {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .footer-brand p {
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .footer-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .footer-links a:hover {
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
 
         /* ---- LOADING STATE ---- */
         .results-loading {
@@ -498,17 +739,165 @@
             padding: 60px 20px;
             color: var(--text-dim);
         }
-        .results-loading .spinner { font-size: 2.5rem; color: var(--accent); margin-bottom: 16px; }
-        .results-loading h3 { font-size: 1.3rem; font-weight: 700; color: white; margin-bottom: 8px; }
+
+        .results-loading .spinner {
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
+
+        .results-loading h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 8px;
+        }
 
         /* ---- ANIMATIONS ---- */
         @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(16px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-        .animate-in { animation: fadeInUp 0.4s ease forwards; }
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
 
-        @keyframes countUp { from { opacity: 0; } to { opacity: 1; } }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.4s ease forwards;
+        }
+
+        @keyframes countUp {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* ====================================
+           HISTORY SPECIFIC STYLES
+        ==================================== */
+        .history-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .history-row:hover {
+            border-color: rgba(14, 165, 233, 0.3);
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .job-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .j-role {
+            font-weight: 800;
+            font-size: 1.05rem;
+        }
+
+        .j-company {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        .session-date {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            font-weight: 600;
+            width: 120px;
+        }
+
+        .score-pill {
+            padding: 6px 16px;
+            background: rgba(14, 165, 233, 0.1);
+            border: 1px solid rgba(14, 165, 233, 0.2);
+            border-radius: 20px;
+            font-weight: 800;
+            color: var(--accent);
+            font-size: 0.9rem;
+            min-width: 70px;
+            text-align: center;
+        }
+
+        .status-glow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            width: 140px;
+            text-transform: uppercase;
+            margin-left: 24px;
+        }
+
+        .status-glow .s-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-glow.completed {
+            color: #4ade80;
+        }
+
+        .status-glow.in_progress {
+            color: #fbbf24;
+        }
+
+        .status-glow.remaining {
+            color: #fbbf24;
+        }
+
+        .status-glow.ongoing {
+            color: #fbbf24;
+        }
+
+        .status-glow.approved {
+            color: #a855f7;
+        }
+
+        .status-glow.rejected {
+            color: #f87171;
+        }
+
+        .aurora-link-btn {
+            padding: 8px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: white;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 700;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .aurora-link-btn:hover {
+            background: rgba(14, 165, 233, 0.15);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
     </style>
 </head>
 
@@ -517,7 +906,9 @@
     <!-- SIDEBAR -->
     <nav class="premium-sidebar">
         <div class="sidebar-top">
-            <a href="/dashboard" style="text-decoration:none;"><div class="brand-logo">AI Hire<span class="dot">.</span></div></a>
+            <a href="/dashboard" style="text-decoration:none;">
+                <div class="brand-logo">AI Hire<span class="dot">.</span></div>
+            </a>
             <div class="nav-menu">
                 <a href="/dashboard" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
                 <a href="/view_all" class="nav-item"><i class="fas fa-history"></i> My History</a>
@@ -528,7 +919,7 @@
         </div>
         <div class="sidebar-bottom">
             <a href="#" onclick="window.signOutUser && window.signOutUser(); return false;"
-               class="nav-item logout-btn-red" id="logoutBtn">
+                class="nav-item logout-btn-red" id="logoutBtn">
                 <i class="fas fa-sign-out-alt"></i> Sign Out
             </a>
         </div>
@@ -590,7 +981,8 @@
                         <div class="verdict-icon" id="verdict-icon"></div>
                         <div class="verdict-text">
                             <h3 id="verdict-title">Evaluating...</h3>
-                            <p id="verdict-description">Your verdict is being calculated based on your average score.</p>
+                            <p id="verdict-description">Your verdict is being calculated based on your average score.
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -605,21 +997,27 @@
                                 <span>Technical Accuracy</span>
                                 <span id="val-technical">0%</span>
                             </div>
-                            <div class="bar-track"><div class="bar-fill" id="bar-technical"></div></div>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="bar-technical"></div>
+                            </div>
                         </div>
                         <div class="metric-row">
                             <div class="m-label">
                                 <span>Communication Clarity</span>
                                 <span id="val-communication">0%</span>
                             </div>
-                            <div class="bar-track"><div class="bar-fill" id="bar-communication"></div></div>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="bar-communication"></div>
+                            </div>
                         </div>
                         <div class="metric-row">
                             <div class="m-label">
                                 <span>Answer Relevance</span>
                                 <span id="val-confidence">0%</span>
                             </div>
-                            <div class="bar-track"><div class="bar-fill" id="bar-confidence"></div></div>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="bar-confidence"></div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -646,14 +1044,51 @@
                         <p id="ai-summary-text">Generating insight from your session...</p>
                     </div>
                 </section>
-
-                <!-- FOOTER -->
-                <footer class="dashboard-footer">
-                    <div>
             </div><!-- /#results-content -->
 
             <!-- GLOBAL ANALYTICS FALLBACK -->
+
+            <!-- GLOBAL ANALYTICS / HISTORY LIST -->
             <div id="global-analytics-content" style="display:none; padding-top:20px;">
+                <div class="section-header" style="text-align: center; margin-bottom: 40px;">
+                    <h2 class="section-title" style="font-size: 2.2rem; margin-bottom: 10px;">
+                        <i class="fas fa-chart-pie" style="margin-right:15px; color:var(--accent);"></i>Career
+                        Intelligence
+                    </h2>
+                    <p style="color:var(--text-dim); font-size: 1.1rem;">Overview of your collective performance across
+                        all evaluation sessions.</p>
+                </div>
+
+                <!-- Cumulative Score Header -->
+                <div class="performance-summary-header" style="margin-bottom: 40px;">
+                    <div class="premium-card"
+                        style="text-align: center; padding: 40px; background: linear-gradient(135deg, var(--surface), var(--surface2));">
+                        <h4
+                            style="color: var(--text-dim); font-size: 0.9rem; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 2px; font-weight: 800;">
+                            Cumulative Average Score</h4>
+                        <div style="font-size: 4.5rem; font-weight: 900; color: white; line-height: 1;"
+                            id="global-avg-score">—</div>
+                        <div style="color: var(--accent); font-weight: 700; margin-top: 15px; font-size: 1.1rem;">
+                            Overall Technical Proficiency</div>
+                    </div>
+                </div>
+
+                <!-- Historical List -->
+                <div class="historical-list-section">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                        <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--text);">Session History</h3>
+                        <span style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600;">Stored
+                            Permanently</span>
+                    </div>
+
+                    <div id="global-scores-list" style="display: flex; flex-direction: column; gap: 15px;">
+                        <!-- JS will inject the horizontal cards here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- <div id="global-analytics-content" style="display:none; padding-top:20px;">
                 <div class="section-header">
                     <h2 class="section-title"><i class="fas fa-globe-americas" style="margin-right:10px; color:var(--accent);"></i>Global Performance Summary</h2>
                     <p style="color:var(--text-dim); margin-bottom:30px;">Overview of your collective progress across all evaluation sessions.</p>
@@ -668,9 +1103,30 @@
                     <div class="result-card" style="padding:40px;">
                         <h4 style="color:var(--text-dim); font-size:0.9rem; text-transform:uppercase; margin-bottom:20px; letter-spacing:1px;">Historical Progress</h4>
                         <div id="global-scores-list" style="display:flex; flex-direction:column; gap:12px;">
-                            <!-- List of past scores -->
+                            List of past scores
                         </div>
                     </div>
+                </div>
+            </div> -->
+
+            <div class="performance-summary-header" style="margin-bottom: 30px;">
+                <div class="premium-card" style="text-align: center; padding: 30px;">
+                    <h4
+                        style="color: var(--text-dim); font-size: 0.9rem; text-transform: uppercase; margin-bottom: 10px; letter-spacing: 1px;">
+                        Cumulative Average Score</h4>
+                    <div style="font-size: 3.5rem; font-weight: 900; color: white; line-height: 1;"
+                        id="global-avg-score">—</div>
+                    <div style="color: var(--accent); font-weight: 700; margin-top: 10px;">Overall Performance
+                    </div>
+                </div>
+            </div>
+
+            <div class="historical-list-section">
+                <h3 style="font-size: 1.3rem; font-weight: 800; margin-bottom: 20px; color: var(--text);">
+                    Historical Reports</h3>
+                <div id="global-scores-list" class="qa-list"
+                    style="display: flex; flex-direction: column; gap: 15px; max-height: unset; overflow-y: visible;">
+                    <!-- JS will inject horizontal cards here -->
                 </div>
             </div>
 
@@ -690,8 +1146,8 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="{{ url_for('static', filename='js/supabase_client.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/results.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/supabase_client.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='js/results.js') }}?v=3"></script>
 </body>
 
 </html>
