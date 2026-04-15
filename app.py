@@ -14,7 +14,7 @@ app.secret_key = os.getenv("SECRET_KEY", "ai_hire_premium_secret_77")
 
 # --- CONFIGURATION ---
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-MODEL_NAME = "meta-llama/llama-3-8b-instruct"
+MODEL_NAME = "meta-llama/llama-3.2-3b-instruct:free"
 
 print("OPENROUTER KEY LOADED:", OPENROUTER_API_KEY)
 
